@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f5c46" />
+  <meta name="description" content="تطبيق تذكير بالصلاة على النبي محمد ﷺ في الموعد الذي تختاره." />
+  <title>صَلِّ على الحبيب ﷺ</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <!-- Non-blocking font load so the app works instantly even offline. -->
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" referrerpolicy="no-referrer" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" referrerpolicy="no-referrer" /></noscript>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="hero">
+      <div class="emblem" aria-hidden="true">ﷺ</div>
+      <h1>صَلِّ على الحبيب</h1>
+      <p class="subtitle">تذكير بالصلاة على النبي محمد ﷺ في الموعد الذي تختاره</p>
+    </header>
+
+    <section class="card" aria-label="تطبيق الصلاة على النبي">
+      <div class="card-top">
+        <div class="interval-picker" role="group" aria-label="مدة التذكير">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+          <span class="interval-text">تذكير كل</span>
+          <span class="interval-stepper">
+            <button id="intervalMinus" class="step-btn" type="button" aria-label="تقليل المدة">−</button>
+            <input id="intervalInput" class="interval-input" type="number" min="1" max="1440" step="1" inputmode="numeric" value="2" aria-label="مدة التذكير بالدقائق" />
+            <button id="intervalPlus" class="step-btn" type="button" aria-label="زيادة المدة">+</button>
+          </span>
+          <span id="intervalUnit" class="interval-unit">دقيقتين</span>
+        </div>
+
+        <div class="counter" id="counterChip" title="عدد مرات الذكر">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+            <path d="M12 2.8l1.9 5.1 5.1 1.9-5.1 1.9L12 16.8l-1.9-5.1L5 9.8l5.1-1.9L12 2.8z"></path>
+          </svg>
+          <span>مرات الذكر</span>
+          <strong id="count" aria-live="polite">0</strong>
+          <button id="resetCount" class="reset-btn" type="button" aria-label="تصفير العداد" title="تصفير العداد">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="timer-wrap" id="timerWrap">
+        <svg class="ring" viewBox="0 0 220 220" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#c39a3b"></stop>
+              <stop offset="100%" stop-color="#147257"></stop>
+            </linearGradient>
+          </defs>
+          <circle class="ring-track" cx="110" cy="110" r="96"></circle>
+          <circle class="ring-progress" id="ringProgress" cx="110" cy="110" r="96"></circle>
+        </svg>
+        <div class="timer-center" aria-hidden="true">
+          <div class="timer-time" id="timerTime" dir="ltr">02:00</div>
+          <div class="timer-label" id="timerLabel">حتى التذكير القادم</div>
+        </div>
+      </div>
+
+      <div class="dhikr-box" aria-live="polite" aria-atomic="true">
+        <p class="dhikr" id="dhikr"></p>
+        <p class="dhikr-source" id="dhikrSource" hidden></p>
+      </div>
+
+      <div class="controls">
+        <button id="toggleBtn" class="btn btn-primary is-running" type="button" aria-pressed="true">
+          <svg class="icon icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+            <path d="M8 5.2v13.6a1 1 0 0 0 1.52.85l11-6.8a1 1 0 0 0 0-1.7l-11-6.8A1 1 0 0 0 8 5.2z"></path>
+          </svg>
+          <svg class="icon icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+            <rect x="6" y="5" width="4" height="14" rx="1.2"></rect>
+            <rect x="14" y="5" width="4" height="14" rx="1.2"></rect>
+          </svg>
+          <span id="toggleLabel">إيقاف التذكير</span>
+        </button>
+
+        <button id="nextBtn" class="btn btn-soft" type="button" title="عرض ذكر آخر">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M19 12H5"></path>
+            <path d="M11 6l-6 6 6 6"></path>
+          </svg>
+          <span>ذِكر آخر</span>
+        </button>
+      </div>
+
+      <button id="tapBtn" class="tap-btn" type="button" aria-label="اضغط مع كل مرة تقول فيها الذكر لزيادة عدد المرات">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M18 11V6a2 2 0 0 0-4 0v5"></path>
+          <path d="M14 10V4a2 2 0 0 0-4 0v2"></path>
+          <path d="M10 10.5V6a2 2 0 0 0-4 0v8"></path>
+          <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+        </svg>
+        <span>اضغط مع كل ذكر</span>
+        <span class="tap-plus" aria-hidden="true">+1</span>
+      </button>
+
+      <div class="status" id="status" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="statusText">التذكير متوقف</span>
+      </div>
+
+      <button id="unlockBanner" class="unlock-banner" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+          <path d="M18.5 5.5a9 9 0 0 1 0 13"></path>
+        </svg>
+        اضغط هنا لتفعيل الصوت
+      </button>
+
+      <p class="hint" id="hint">اختر مدة التذكير من الأعلى، وهو يعمل تلقائيًا حسب المدة المختارة. اضغط في أي مكان لتفعيل الصوت، وأبقِ الصفحة مفتوحة ليصلك التذكير في موعده. لإضافة صوتك الخاص ضع ملفات MP3 في مجلد audio.</p>
+    </section>
+
+    <footer class="footer">﴿ أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ ﴾</footer>
+  </main>
+
+  <script src="js/app.js" defer></script>
+</body>
+</html>

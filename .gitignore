@@ -1,0 +1,17 @@
+# Local secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+
+# Local tooling (API helper; keep it out of the public repo)
+tools
