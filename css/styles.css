@@ -351,7 +351,7 @@ h1 {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   margin-top: 24px;
 }
 
@@ -377,6 +377,7 @@ h1 {
 .btn:focus-visible,
 .reset-btn:focus-visible,
 .tap-btn:focus-visible,
+.install-btn:focus-visible,
 .unlock-banner:focus-visible,
 .step-btn:focus-visible,
 .interval-input:focus-visible {
@@ -387,7 +388,7 @@ h1 {
 .btn svg { width: 18px; height: 18px; flex: none; }
 
 .btn-primary {
-  min-width: 232px;
+  min-width: 220px;
   color: #ffffff;
   background: linear-gradient(135deg, var(--emerald-600), var(--emerald-900));
   box-shadow: 0 10px 24px rgba(15, 92, 70, 0.28);
@@ -422,6 +423,19 @@ h1 {
 }
 
 .btn-soft:hover { background: #f2f8f4; }
+
+.btn-mute { padding-inline: 14px; }
+.btn-mute .icon-volume-off { display: none; }
+.btn-mute.is-muted .icon-volume-on { display: none; }
+.btn-mute.is-muted .icon-volume-off { display: inline; }
+
+.btn-mute.is-muted {
+  color: var(--gold-dark);
+  background: #fdf8ea;
+  border-color: rgba(195, 154, 59, 0.45);
+}
+
+.btn-mute.is-muted:hover { background: #fbf3df; }
 
 /* ---------- Tap counter ---------- */
 .tap-btn {
@@ -527,10 +541,46 @@ h1 {
   animation: breathe 1s ease-in-out infinite;
 }
 
+.status.is-muted .status-dot {
+  background: #9aa8a2;
+  box-shadow: 0 0 0 4px rgba(100, 115, 109, 0.14);
+}
+
 @keyframes breathe {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.25); }
 }
+
+.install-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  max-width: 380px;
+  margin: 14px auto 0;
+  padding: 12px 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(15, 92, 70, 0.22);
+  background: linear-gradient(135deg, #ffffff, #eef7f2);
+  color: var(--emerald-700);
+  font-family: inherit;
+  font-size: 0.93rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(11, 61, 46, 0.06);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.install-btn:hover {
+  background: linear-gradient(135deg, #f7fbf9, #e3f2ea);
+  box-shadow: 0 8px 20px rgba(11, 61, 46, 0.12);
+  transform: translateY(-1px);
+}
+
+.install-btn:active { transform: scale(0.98); }
+.install-btn svg { width: 19px; height: 19px; flex: none; }
 
 .unlock-banner {
   display: flex;
@@ -590,7 +640,8 @@ h1 {
   .card { padding: 20px 16px 22px; border-radius: 24px; }
   .card-top { justify-content: center; }
   .btn-primary { width: 100%; }
-  .btn-soft { flex: 1; }
+  .btn-soft { flex: 1; padding-inline: 8px; gap: 5px; font-size: 0.9rem; white-space: nowrap; }
+  .btn-mute { padding-inline: 8px; }
   .timer-wrap { width: 196px; height: 196px; }
   .timer-time { font-size: 2.1rem; }
   .timer-time.is-long { font-size: 1.55rem; }
@@ -604,5 +655,12 @@ h1 {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+  }
+}
+
+@media (display-mode: standalone) {
+  body {
+    padding-top: max(18px, env(safe-area-inset-top));
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
   }
 }

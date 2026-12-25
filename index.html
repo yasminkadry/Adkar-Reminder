@@ -2,16 +2,23 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; media-src 'self'; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#0f5c46" />
   <meta name="description" content="تطبيق تذكير بالصلاة على النبي محمد ﷺ في الموعد الذي تختاره." />
   <title>صَلِّ على الحبيب ﷺ</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="صَلِّ على الحبيب" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <!-- Non-blocking font load so the app works instantly even offline. -->
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" referrerpolicy="no-referrer" />
+  <!-- Non-blocking font load so the app works instantly even offline.
+       app.js switches the media to "all" once the stylesheet has loaded. -->
+  <link id="fontStylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" referrerpolicy="no-referrer" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" referrerpolicy="no-referrer" /></noscript>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
@@ -95,6 +102,20 @@
           </svg>
           <span>ذِكر آخر</span>
         </button>
+
+        <button id="muteBtn" class="btn btn-soft btn-mute" type="button" aria-pressed="false" title="كتم الصوت">
+          <svg class="icon icon-volume-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+            <path d="M18.5 5.5a9 9 0 0 1 0 13"></path>
+          </svg>
+          <svg class="icon icon-volume-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+            <path d="M22 9l-6 6"></path>
+            <path d="M16 9l6 6"></path>
+          </svg>
+          <span id="muteLabel">كتم الصوت</span>
+        </button>
       </div>
 
       <button id="tapBtn" class="tap-btn" type="button" aria-label="اضغط مع كل مرة تقول فيها الذكر لزيادة عدد المرات">
@@ -113,6 +134,15 @@
         <span id="statusText">التذكير متوقف</span>
       </div>
 
+      <button id="installBtn" class="install-btn" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M12 3v12"></path>
+          <path d="M7 10l5 5 5-5"></path>
+          <path d="M4 19h16"></path>
+        </svg>
+        <span>تثبيت التطبيق على جهازك</span>
+      </button>
+
       <button id="unlockBanner" class="unlock-banner" type="button" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
@@ -122,7 +152,7 @@
         اضغط هنا لتفعيل الصوت
       </button>
 
-      <p class="hint" id="hint">اختر مدة التذكير من الأعلى، وهو يعمل تلقائيًا حسب المدة المختارة. اضغط في أي مكان لتفعيل الصوت، وأبقِ الصفحة مفتوحة ليصلك التذكير في موعده. لإضافة صوتك الخاص ضع ملفات MP3 في مجلد audio.</p>
+      <p class="hint" id="hint">اختر مدة التذكير من الأعلى، وهو يعمل تلقائيًا. اضغط في أي مكان لتفعيل الصوت، أو استخدم زر «كتم الصوت» لإسكاته. ثبّت التطبيق من زر «تثبيت التطبيق» ليعمل كتطبيق مستقل، وأبقِه مفتوحًا أمامك ليصلك التذكير الصوتي في موعده.</p>
     </section>
 
     <footer class="footer">﴿ أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ ﴾</footer>

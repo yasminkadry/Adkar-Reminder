@@ -44,6 +44,9 @@
     toggleBtn: document.getElementById('toggleBtn'),
     toggleLabel: document.getElementById('toggleLabel'),
     nextBtn: document.getElementById('nextBtn'),
+    muteBtn: document.getElementById('muteBtn'),
+    muteLabel: document.getElementById('muteLabel'),
+    installBtn: document.getElementById('installBtn'),
     tapBtn: document.getElementById('tapBtn'),
     unlockBanner: document.getElementById('unlockBanner'),
     status: document.getElementById('status'),
@@ -80,7 +83,7 @@
 
   function saveState() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ count, intervalMinutes }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ count, intervalMinutes, muted }));
     } catch (_) {
       /* Storage may be unavailable (private mode / file restrictions). */
     }
@@ -95,6 +98,7 @@
   let intervalMinutes = Number.isFinite(Number(saved.intervalMinutes)) && saved.intervalMinutes !== null && saved.intervalMinutes !== ''
     ? clampMinutes(Number(saved.intervalMinutes))
     : DEFAULT_INTERVAL_MINUTES;
+  let muted = saved.muted === true;
   let intervalMs = intervalMinutes * 60 * 1000;
 
   /* ---------- State ---------- */
@@ -109,6 +113,7 @@
   let pulseTimeoutId = null;
   let audioCtx = null;
   let currentAudio = null;
+  let deferredInstallPrompt = null;
 
   /* ---------- Audio helpers ---------- */
   function getAudioContext() {
@@ -159,6 +164,7 @@
   }
 
   function playChime() {
+    if (muted) return;
     const ctx = getAudioContext();
     if (!ctx) return;
 
@@ -184,6 +190,7 @@
   }
 
   function playTick() {
+    if (muted) return;
     const ctx = getAudioContext();
     if (!ctx) return;
 
@@ -232,6 +239,7 @@
 
   function playDhikrVoice(index) {
     stopCurrentPlayback();
+    if (muted) return;
 
     const audio = new Audio('audio/' + index + '.mp3');
     audio.preload = 'auto';
@@ -359,7 +367,7 @@
   }
 
   function updateAudioHint() {
-    els.unlockBanner.hidden = !(running && !audioUnlocked);
+    els.unlockBanner.hidden = !(running && !audioUnlocked && !muted);
   }
 
   function renderTimer() {
@@ -379,21 +387,49 @@
   }
 
   function renderStatus() {
-    els.status.classList.toggle('is-running', running && audioUnlocked);
-    els.status.classList.toggle('is-locked', running && !audioUnlocked);
+    els.status.classList.toggle('is-running', running && audioUnlocked && !muted);
+    els.status.classList.toggle('is-locked', running && !audioUnlocked && !muted);
     els.status.classList.toggle('is-speaking', speaking);
+    els.status.classList.toggle('is-muted', muted && !speaking);
 
     if (speaking) {
       els.statusText.textContent = 'جارٍ تشغيل التذكير الصوتي الآن…';
+    } else if (running && muted) {
+      els.statusText.textContent = 'التذكير مُفعَّل ' + intervalEvery() + ' — الصوت مكتوم';
     } else if (running) {
       els.statusText.textContent = audioUnlocked
         ? 'التذكير مُفعَّل ' + intervalEvery()
         : 'التذكير يعمل — اضغط لتفعيل الصوت';
+    } else if (muted) {
+      els.statusText.textContent = 'التذكير متوقف — الصوت مكتوم';
     } else {
       els.statusText.textContent = 'التذكير متوقف';
     }
 
     updateAudioHint();
+  }
+
+  function renderMute() {
+    els.muteBtn.classList.toggle('is-muted', muted);
+    els.muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    els.muteBtn.title = muted ? 'تشغيل الصوت' : 'كتم الصوت';
+    els.muteLabel.textContent = muted ? 'تشغيل الصوت' : 'كتم الصوت';
+  }
+
+  function setMuted(value) {
+    const next = Boolean(value);
+    if (muted === next) return;
+
+    muted = next;
+
+    if (muted) {
+      stopCurrentPlayback();
+      setSpeaking(false);
+    }
+
+    saveState();
+    renderMute();
+    renderStatus();
   }
 
   function renderCount(bump) {
@@ -445,8 +481,16 @@
   function fireReminder() {
     if (!running) return;
 
+    /* The visual reminder always advances, even when the sound is muted. */
     showNextDhikr(true);
     pulseRing();
+
+    if (muted) {
+      stopCurrentPlayback();
+      setSpeaking(false);
+      return;
+    }
+
     playChime();
 
     if (speakTimeoutId) clearTimeout(speakTimeoutId);
@@ -454,7 +498,7 @@
 
     speakTimeoutId = setTimeout(() => {
       speakTimeoutId = null;
-      if (running) playDhikrVoice(indexToPlay);
+      if (running && !muted) playDhikrVoice(indexToPlay);
     }, 420);
   }
 
@@ -548,6 +592,10 @@
     showNextDhikr(true);
   });
 
+  els.muteBtn.addEventListener('click', () => {
+    setMuted(!muted);
+  });
+
   els.intervalMinus.addEventListener('click', () => {
     applyInterval(intervalMinutes - 1);
   });
@@ -608,6 +656,8 @@
     renderCount(false);
   });
 
+  /* Catch up on the countdown (and fire an overdue reminder) when the app
+     comes back to the foreground after the browser throttled its timers. */
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) tick();
   });
@@ -616,7 +666,76 @@
     stopCurrentPlayback();
   });
 
+  /* ---------- Install prompt (Chrome / Edge) ---------- */
+  function isStandaloneDisplay() {
+    return Boolean(
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true
+    );
+  }
+
+  function refreshInstallButton() {
+    els.installBtn.hidden = !deferredInstallPrompt || isStandaloneDisplay();
+  }
+
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    refreshInstallButton();
+  });
+
+  els.installBtn.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+
+    const promptEvent = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    els.installBtn.hidden = true;
+
+    try {
+      promptEvent.prompt();
+      await promptEvent.userChoice;
+    } catch (_) {}
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    els.installBtn.hidden = true;
+  });
+
+  /* Apply the non-blocking Google Fonts stylesheet once it has loaded.
+     Kept in JS (not an inline onload handler) so the page can use a strict CSP. */
+  function activateFontStylesheet() {
+    const link = document.getElementById('fontStylesheet');
+    if (!link) return;
+
+    const apply = () => {
+      link.media = 'all';
+    };
+
+    if (link.sheet) {
+      apply();
+    } else {
+      link.addEventListener('load', apply, { once: true });
+    }
+  }
+
+  /* ---------- Service worker (offline support; needs HTTPS or localhost) ---------- */
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('sw.js').catch(() => {
+      /* file:// or an insecure origin: the app still works without the worker. */
+    });
+  }
+
+  if (document.readyState === 'complete') {
+    registerServiceWorker();
+  } else {
+    window.addEventListener('load', registerServiceWorker, { once: true });
+  }
+
   /* ---------- Init ---------- */
+  activateFontStylesheet();
+  renderMute();
   els.ring.style.strokeDasharray = String(RING_CIRCUMFERENCE.toFixed(2));
   renderIntervalPicker();
   renderDhikr(false);
