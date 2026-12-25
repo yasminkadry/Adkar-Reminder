@@ -2,7 +2,7 @@
    Bump CACHE_NAME whenever the list below or any cached asset changes. */
 'use strict';
 
-const CACHE_NAME = 'salawat-reminder-v5';
+const CACHE_NAME = 'salawat-reminder-v6';
 
 const APP_SHELL = [
   './',
@@ -21,7 +21,8 @@ const APP_SHELL = [
   './audio/3.mp3',
   './audio/4.mp3',
   './audio/5.mp3',
-  './audio/6.mp3'
+  './audio/6.mp3',
+  './audio/keepalive.mp3'
 ];
 
 self.addEventListener('install', (event) => {

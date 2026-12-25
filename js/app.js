@@ -8,6 +8,7 @@
   const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
   const STORAGE_KEY = 'salawat-reminder-v3';
   const LEGACY_STORAGE_KEY = 'salawat-reminder-v2';
+  const KEEPALIVE_SRC = 'audio/keepalive.mp3';
 
   const adhkar = [
     {
@@ -113,6 +114,8 @@
   let pulseTimeoutId = null;
   let audioCtx = null;
   let currentAudio = null;
+  let keepAliveAudio = null;
+  let mediaSessionReady = false;
   let deferredInstallPrompt = null;
 
   /* ---------- Audio helpers ---------- */
@@ -144,6 +147,9 @@
         source.start(0);
       } catch (_) {}
     }
+
+    /* The silent keep-alive track needs the same gesture as the audible sounds. */
+    startKeepAlive();
 
     /* Defer UI changes so the current click finishes before the banner hides. */
     setTimeout(() => {
@@ -291,6 +297,119 @@
         renderStatus();
       });
     }
+  }
+
+  /* ---------- Background keep-alive (best effort) ----------
+     While a reminder is running and audio has been unlocked, loop a track of
+     digital silence. Chrome then treats the page as playing media, so it does
+     not freeze or heavily throttle the countdown when the app is in the
+     background or the screen is off. The track makes no sound. Closing or
+     swiping the app away still stops everything. */
+  function setupMediaSession() {
+    if (mediaSessionReady || !('mediaSession' in navigator)) return;
+    mediaSessionReady = true;
+
+    try {
+      if (typeof MediaMetadata === 'function') {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: 'صَلِّ على الحبيب ﷺ',
+          artist: 'تذكير بالصلاة على النبي',
+          artwork: [
+            {
+              src: new URL('assets/icon-192.png', location.href).href,
+              sizes: '192x192',
+              type: 'image/png'
+            },
+            {
+              src: new URL('assets/icon-512.png', location.href).href,
+              sizes: '512x512',
+              type: 'image/png'
+            }
+          ]
+        });
+      }
+    } catch (_) {}
+
+    const setHandler = (action, handler) => {
+      try {
+        navigator.mediaSession.setActionHandler(action, handler);
+      } catch (_) {}
+    };
+
+    setHandler('play', () => {
+      unlockAudio();
+      if (!running) startReminder();
+      startKeepAlive();
+    });
+    setHandler('pause', () => stopReminder());
+    setHandler('stop', () => stopReminder());
+  }
+
+  function setMediaPlaybackState(state) {
+    if (!('mediaSession' in navigator)) return;
+    try {
+      navigator.mediaSession.playbackState = state;
+    } catch (_) {}
+  }
+
+  function ensureKeepAliveAudio() {
+    if (keepAliveAudio) return keepAliveAudio;
+
+    try {
+      const audio = new Audio(KEEPALIVE_SRC);
+      audio.loop = true;
+      audio.preload = 'auto';
+      audio.setAttribute('playsinline', '');
+      keepAliveAudio = audio;
+    } catch (_) {
+      keepAliveAudio = null;
+    }
+    return keepAliveAudio;
+  }
+
+  function startKeepAlive() {
+    if (!running || !audioUnlocked) return;
+
+    setupMediaSession();
+    const audio = ensureKeepAliveAudio();
+    if (!audio) return;
+
+    if (!audio.paused) {
+      setMediaPlaybackState('playing');
+      return;
+    }
+
+    let playPromise;
+    try {
+      playPromise = audio.play();
+    } catch (_) {
+      setMediaPlaybackState('none');
+      return;
+    }
+
+    setMediaPlaybackState('playing');
+
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise.catch((err) => {
+        setMediaPlaybackState('none');
+        /* Autoplay is still blocked: ask for a tap again on the next gesture. */
+        if (err && err.name === 'NotAllowedError' && audioUnlocked) {
+          audioUnlocked = false;
+          updateAudioHint();
+          renderStatus();
+        }
+      });
+    }
+  }
+
+  function stopKeepAlive() {
+    setMediaPlaybackState('none');
+    if (!keepAliveAudio) return;
+
+    try {
+      keepAliveAudio.pause();
+      keepAliveAudio.currentTime = 0;
+    } catch (_) {}
   }
 
   /* ---------- Rendering ---------- */
@@ -524,6 +643,7 @@
     nextReminderAt = Date.now() + intervalMs;
     remainingMs = intervalMs;
     intervalId = setInterval(tick, 250);
+    startKeepAlive();
 
     els.toggleBtn.classList.add('is-running');
     els.toggleBtn.setAttribute('aria-pressed', 'true');
@@ -545,6 +665,7 @@
     remainingMs = intervalMs;
     nextReminderAt = 0;
     stopCurrentPlayback();
+    stopKeepAlive();
     setSpeaking(false);
 
     els.toggleBtn.classList.remove('is-running');
@@ -657,13 +778,17 @@
   });
 
   /* Catch up on the countdown (and fire an overdue reminder) when the app
-     comes back to the foreground after the browser throttled its timers. */
+     comes back to the foreground after the browser throttled its timers.
+     Also make sure the silent keep-alive track is still playing. */
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) tick();
+    if (document.hidden) return;
+    tick();
+    startKeepAlive();
   });
 
   window.addEventListener('beforeunload', () => {
     stopCurrentPlayback();
+    stopKeepAlive();
   });
 
   /* ---------- Install prompt (Chrome / Edge) ---------- */
@@ -735,6 +860,7 @@
 
   /* ---------- Init ---------- */
   activateFontStylesheet();
+  setupMediaSession();
   renderMute();
   els.ring.style.strokeDasharray = String(RING_CIRCUMFERENCE.toFixed(2));
   renderIntervalPicker();
