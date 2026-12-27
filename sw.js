@@ -2,7 +2,7 @@
    Bump CACHE_NAME whenever the lists below or any cached asset changes. */
 'use strict';
 
-const CACHE_NAME = 'salawat-reminder-v7';
+const CACHE_NAME = 'salawat-reminder-v8';
 
 /* Core files: installation fails if any of these is missing. */
 const APP_SHELL = [

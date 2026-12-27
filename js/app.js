@@ -87,7 +87,7 @@
 
   function saveState() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ count, intervalMinutes, muted }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ counts, intervalMinutes, muted }));
     } catch (_) {
       /* Storage may be unavailable (private mode / file restrictions). */
     }
@@ -97,8 +97,17 @@
     return Math.min(MAX_INTERVAL_MINUTES, Math.max(MIN_INTERVAL_MINUTES, Math.round(value)));
   }
 
+  function normalizeCount(value) {
+    return Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
+  }
+
   const saved = loadSaved();
-  let count = Number.isFinite(saved.count) && saved.count >= 0 ? Math.floor(saved.count) : 0;
+  /* Every dhikr has its own tap count. A single count saved by an older
+     version of the app is kept as the count of the first dhikr. */
+  let counts = adhkar.map((_, index) => {
+    if (Array.isArray(saved.counts)) return normalizeCount(saved.counts[index]);
+    return index === 0 ? normalizeCount(saved.count) : 0;
+  });
   let intervalMinutes = Number.isFinite(Number(saved.intervalMinutes)) && saved.intervalMinutes !== null && saved.intervalMinutes !== ''
     ? clampMinutes(Number(saved.intervalMinutes))
     : DEFAULT_INTERVAL_MINUTES;
@@ -554,8 +563,12 @@
     renderStatus();
   }
 
+  function currentCount() {
+    return counts[currentIndex] || 0;
+  }
+
   function renderCount(bump) {
-    els.count.textContent = String(count);
+    els.count.textContent = String(currentCount());
     if (!bump) return;
 
     els.counterChip.classList.remove('is-bumped');
@@ -598,6 +611,8 @@
   function showNextDhikr(animate) {
     currentIndex = (currentIndex + 1) % adhkar.length;
     renderDhikr(animate !== false);
+    /* Show the count that belongs to the dhikr now on screen. */
+    renderCount(false);
   }
 
   function fireReminder() {
@@ -680,16 +695,16 @@
   }
 
   /* ---------- Tap feedback ---------- */
-  function spawnTapFeedback(event) {
+  function spawnTapFeedback(container, event) {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    const rect = els.tapBtn.getBoundingClientRect();
+    const rect = container.getBoundingClientRect();
     let x = rect.width / 2;
     let y = rect.height / 2;
 
     if (event && typeof event.clientX === 'number' && (event.clientX !== 0 || event.clientY !== 0)) {
       x = Math.min(Math.max(event.clientX - rect.left, 12), rect.width - 12);
-      y = event.clientY - rect.top;
+      y = Math.min(Math.max(event.clientY - rect.top, 12), rect.height - 12);
     }
 
     const pop = document.createElement('span');
@@ -698,9 +713,26 @@
     pop.setAttribute('aria-hidden', 'true');
     pop.style.left = x + 'px';
     pop.style.top = y + 'px';
-    els.tapBtn.appendChild(pop);
+    container.appendChild(pop);
 
     setTimeout(() => pop.remove(), 800);
+  }
+
+  /* Tapping the circle or the button below counts the dhikr on screen.
+     Each dhikr keeps its own count, so switching dhikr never mixes them. */
+  function incrementCurrentCount(container, event) {
+    counts[currentIndex] = currentCount() + 1;
+    saveState();
+    renderCount(true);
+
+    if (navigator.vibrate) {
+      try {
+        navigator.vibrate(12);
+      } catch (_) {}
+    }
+
+    playTick();
+    spawnTapFeedback(container, event);
   }
 
   /* ---------- Events ---------- */
@@ -760,22 +792,22 @@
   });
 
   els.tapBtn.addEventListener('click', (event) => {
-    count += 1;
-    saveState();
-    renderCount(true);
+    incrementCurrentCount(els.tapBtn, event);
+  });
 
-    if (navigator.vibrate) {
-      try {
-        navigator.vibrate(12);
-      } catch (_) {}
+  els.timerWrap.addEventListener('click', (event) => {
+    incrementCurrentCount(els.timerWrap, event);
+  });
+
+  els.timerWrap.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      incrementCurrentCount(els.timerWrap, event);
     }
-
-    playTick();
-    spawnTapFeedback(event);
   });
 
   els.resetBtn.addEventListener('click', () => {
-    count = 0;
+    counts[currentIndex] = 0;
     saveState();
     renderCount(false);
   });

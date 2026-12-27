@@ -46,13 +46,13 @@
           <span id="intervalUnit" class="interval-unit">دقيقتين</span>
         </div>
 
-        <div class="counter" id="counterChip" title="عدد مرات الذكر">
+        <div class="counter" id="counterChip" title="عدد مرات الذكر الحالي (لكل ذكر عدّاد خاص)">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
             <path d="M12 2.8l1.9 5.1 5.1 1.9-5.1 1.9L12 16.8l-1.9-5.1L5 9.8l5.1-1.9L12 2.8z"></path>
           </svg>
           <span>مرات الذكر</span>
           <strong id="count" aria-live="polite">0</strong>
-          <button id="resetCount" class="reset-btn" type="button" aria-label="تصفير العداد" title="تصفير العداد">
+          <button id="resetCount" class="reset-btn" type="button" aria-label="تصفير عداد هذا الذكر" title="تصفير عداد هذا الذكر">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
               <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
               <path d="M3 3v5h5"></path>
@@ -61,7 +61,7 @@
         </div>
       </div>
 
-      <div class="timer-wrap" id="timerWrap">
+      <div class="timer-wrap" id="timerWrap" role="button" tabindex="0" aria-label="اضغط داخل الدائرة لعدّ تكرار الذكر الحالي" title="اضغط هنا لعدّ الذكر">
         <svg class="ring" viewBox="0 0 220 220" aria-hidden="true" focusable="false">
           <defs>
             <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -118,7 +118,7 @@
         </button>
       </div>
 
-      <button id="tapBtn" class="tap-btn" type="button" aria-label="اضغط مع كل مرة تقول فيها الذكر لزيادة عدد المرات">
+      <button id="tapBtn" class="tap-btn" type="button" aria-label="اضغط مع كل مرة تقول فيها الذكر الحالي لزيادة عدده">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <path d="M18 11V6a2 2 0 0 0-4 0v5"></path>
           <path d="M14 10V4a2 2 0 0 0-4 0v2"></path>
@@ -152,7 +152,7 @@
         اضغط هنا لتفعيل الصوت
       </button>
 
-      <p class="hint" id="hint">اختر مدة التذكير من الأعلى، وهو يعمل تلقائيًا. اضغط في أي مكان لتفعيل الصوت، أو استخدم زر «كتم الصوت» لإسكاته. ثبّت التطبيق من زر «تثبيت التطبيق» ليعمل كتطبيق مستقل، وأبقِه مفتوحًا في الخلفية دون إغلاقه ليستمر التذكير الصوتي حتى مع إطفاء الشاشة.</p>
+      <p class="hint" id="hint">اختر مدة التذكير من الأعلى، وهو يعمل تلقائيًا. اضغط داخل الدائرة أو زر «اضغط مع كل ذكر» لعدّ تكرار الذكر الحالي، ولكل ذكر عدّاده الخاص. اضغط في أي مكان لتفعيل الصوت، أو استخدم زر «كتم الصوت» لإسكاته. ثبّت التطبيق من زر «تثبيت التطبيق» ليعمل كتطبيق مستقل، وأبقِه مفتوحًا في الخلفية دون إغلاقه ليستمر التذكير الصوتي حتى مع إطفاء الشاشة.</p>
     </section>
 
     <footer class="footer">﴿ أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ ﴾</footer>

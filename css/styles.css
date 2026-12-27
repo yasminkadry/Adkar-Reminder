@@ -240,6 +240,11 @@ h1 {
   width: 220px;
   height: 220px;
   margin: 10px auto 8px;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
 }
 
 .ring { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -375,6 +380,7 @@ h1 {
 .btn:active { transform: scale(0.97); }
 
 .btn:focus-visible,
+.timer-wrap:focus-visible,
 .reset-btn:focus-visible,
 .tap-btn:focus-visible,
 .install-btn:focus-visible,
