@@ -1,9 +1,10 @@
 /* Service worker: precaches the whole app so the installed PWA works offline.
-   Bump CACHE_NAME whenever the list below or any cached asset changes. */
+   Bump CACHE_NAME whenever the lists below or any cached asset changes. */
 'use strict';
 
-const CACHE_NAME = 'salawat-reminder-v6';
+const CACHE_NAME = 'salawat-reminder-v7';
 
+/* Core files: installation fails if any of these is missing. */
 const APP_SHELL = [
   './',
   './index.html',
@@ -14,7 +15,14 @@ const APP_SHELL = [
   './assets/apple-touch-icon.png',
   './assets/icon-192.png',
   './assets/icon-512.png',
-  './assets/icon-maskable-512.png',
+  './assets/icon-maskable-512.png'
+];
+
+/* Voice clips are cached best-effort so a clip that has not been recorded yet
+   (such as audio/7.mp3) never blocks installation or offline support. A missing
+   clip simply falls back to the visual reminder and chime; once it is added to
+   audio/ it is picked up on the next worker install or cached on first play. */
+const AUDIO_FILES = [
   './audio/0.mp3',
   './audio/1.mp3',
   './audio/2.mp3',
@@ -22,6 +30,7 @@ const APP_SHELL = [
   './audio/4.mp3',
   './audio/5.mp3',
   './audio/6.mp3',
+  './audio/7.mp3',
   './audio/keepalive.mp3'
 ];
 
@@ -29,7 +38,13 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) =>
+        cache
+          .addAll(APP_SHELL)
+          .then(() =>
+            Promise.all(AUDIO_FILES.map((url) => cache.add(url).catch(() => {})))
+          )
+      )
       .then(() => self.skipWaiting())
   );
 });

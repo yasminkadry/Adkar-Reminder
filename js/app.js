@@ -32,6 +32,9 @@
     {
       text: 'رَبِّ إِنِّي لِمَا أَنْزَلْتَ إِلَيَّ مِنْ خَيْرٍ فَقِيرٌ.',
       source: 'سورة القصص — الآية ٢٤'
+    },
+    {
+      text: 'اللَّهُمَّ إِنِّي ظَلَمْتُ نَفْسِي ظُلْمًا كَثِيرًا كَبِيرًا، وَلَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ، فَاغْفِرْ لِي مَغْفِرَةً مِنْ عِنْدِكَ، وَارْحَمْنِي، إِنَّكَ أَنْتَ الْغَفُورُ الرَّحِيمُ.'
     }
   ];
 
@@ -220,7 +223,7 @@
   }
 
   /* ---------- Optional custom voice playback ----------
-     The app looks for audio/0.mp3 ... audio/6.mp3.
+     The app looks for audio/0.mp3 ... audio/7.mp3.
      If a file isn't there, the reminder simply stays visual + chime. */
   function stopAudioOnly() {
     if (!currentAudio) return;
