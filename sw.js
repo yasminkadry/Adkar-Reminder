@@ -2,7 +2,7 @@
    Bump CACHE_NAME whenever the lists below or any cached asset changes. */
 'use strict';
 
-const CACHE_NAME = 'salawat-reminder-v9';
+const CACHE_NAME = 'salawat-reminder-v10';
 
 /* Core files: installation fails if any of these is missing. */
 const APP_SHELL = [
@@ -19,9 +19,10 @@ const APP_SHELL = [
 ];
 
 /* Voice clips are cached best-effort so a clip that has not been recorded yet
-   (such as audio/8.mp3) never blocks installation or offline support. A missing
+   (such as audio/9.mp3) never blocks installation or offline support. A missing
    clip simply falls back to the visual reminder and chime; once it is added to
-   audio/ it is picked up on the next worker install or cached on first play. */
+   audio/ it is picked up on the next worker install or cached on first play.
+   audio/7.mp3 is still cached even though its dhikr is no longer in rotation. */
 const AUDIO_FILES = [
   './audio/0.mp3',
   './audio/1.mp3',

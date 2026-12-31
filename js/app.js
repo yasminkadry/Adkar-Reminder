@@ -9,6 +9,8 @@
   const STORAGE_KEY = 'salawat-reminder-v3';
   const LEGACY_STORAGE_KEY = 'salawat-reminder-v2';
   const KEEPALIVE_SRC = 'audio/keepalive.mp3';
+  /* v2: counts[] follows the current 8-dhikr order (audio/7.mp3 unused). */
+  const COUNTS_VERSION = 2;
 
   const adhkar = [
     {
@@ -34,10 +36,10 @@
       source: 'سورة القصص — الآية ٢٤'
     },
     {
-      text: 'اللَّهُمَّ إِنِّي ظَلَمْتُ نَفْسِي ظُلْمًا كَثِيرًا كَبِيرًا، وَلَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ، فَاغْفِرْ لِي مَغْفِرَةً مِنْ عِنْدِكَ، وَارْحَمْنِي، إِنَّكَ أَنْتَ الْغَفُورُ الرَّحِيمُ.'
-    },
-    {
-      text: 'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي؛ فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ'
+      /* This clip keeps its original file name audio/8.mp3. audio/7.mp3 (the
+         removed dhikr) stays in audio/ but is no longer tied to any dhikr. */
+      text: 'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي؛ فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ',
+      audioIndex: 8
     }
   ];
 
@@ -90,7 +92,7 @@
 
   function saveState() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ counts, intervalMinutes, muted }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ countsVersion: COUNTS_VERSION, counts, intervalMinutes, muted }));
     } catch (_) {
       /* Storage may be unavailable (private mode / file restrictions). */
     }
@@ -104,13 +106,27 @@
     return Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
   }
 
-  const saved = loadSaved();
   /* Every dhikr has its own tap count. A single count saved by an older
-     version of the app is kept as the count of the first dhikr. */
-  let counts = adhkar.map((_, index) => {
-    if (Array.isArray(saved.counts)) return normalizeCount(saved.counts[index]);
-    return index === 0 ? normalizeCount(saved.count) : 0;
-  });
+     version of the app is kept as the count of the first dhikr. Saved arrays
+     from before the removed dhikr need remapping: 9 entries meant the last
+     dhikr was at index 8 (now index 7), while 8 entries predate it. */
+  function loadCounts(data) {
+    if (!Array.isArray(data.counts)) {
+      return adhkar.map((_, index) => (index === 0 ? normalizeCount(data.count) : 0));
+    }
+
+    const savedCounts = data.counts;
+    const currentLayout = data.countsVersion === COUNTS_VERSION;
+
+    return adhkar.map((_, index) => {
+      if (currentLayout) return normalizeCount(savedCounts[index]);
+      if (index < 7) return normalizeCount(savedCounts[index]);
+      return savedCounts.length >= 9 ? normalizeCount(savedCounts[8]) : 0;
+    });
+  }
+
+  const saved = loadSaved();
+  let counts = loadCounts(saved);
   let intervalMinutes = Number.isFinite(Number(saved.intervalMinutes)) && saved.intervalMinutes !== null && saved.intervalMinutes !== ''
     ? clampMinutes(Number(saved.intervalMinutes))
     : DEFAULT_INTERVAL_MINUTES;
@@ -235,7 +251,8 @@
   }
 
   /* ---------- Optional custom voice playback ----------
-     The app looks for audio/0.mp3 ... audio/8.mp3.
+     The app looks for audio/0.mp3 ... audio/8.mp3; a dhikr can point to a
+     specific clip with audioIndex (audio/7.mp3 is kept but no longer used).
      If a file isn't there, the reminder simply stays visual + chime. */
   function stopAudioOnly() {
     if (!currentAudio) return;
@@ -262,7 +279,9 @@
     stopCurrentPlayback();
     if (muted) return;
 
-    const audio = new Audio('audio/' + index + '.mp3');
+    const item = adhkar[index];
+    const audioIndex = item && Number.isInteger(item.audioIndex) ? item.audioIndex : index;
+    const audio = new Audio('audio/' + audioIndex + '.mp3');
     audio.preload = 'auto';
     currentAudio = audio;
 
